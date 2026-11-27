@@ -262,13 +262,16 @@ export const guidance: Record<string, Guidance> = {
       },
       {
         text: 'Do not use radios for more than about five options. That needs Select.',
+        // Six of twenty-seven, in two columns because one would not fit the
+        // frame. The columns are themselves part of the picture: a list that
+        // has to be split to fit is a list that stopped being a radio group.
         show: (
-          <div className="flex flex-col">
+          <div className="grid grid-cols-2 gap-x-6">
             <Radio name="g-radio-many" defaultChecked>Austria</Radio>
-            <Radio name="g-radio-many">Belgium</Radio>
-            <Radio name="g-radio-many">Bulgaria</Radio>
             <Radio name="g-radio-many">Croatia</Radio>
+            <Radio name="g-radio-many">Belgium</Radio>
             <Radio name="g-radio-many">Cyprus</Radio>
+            <Radio name="g-radio-many">Bulgaria</Radio>
             <Radio name="g-radio-many">Denmark</Radio>
           </div>
         ),
