@@ -48,6 +48,7 @@ import { TextField } from '../components/TextField'
 import { Tooltip } from '../components/Tooltip'
 import { IconButton } from '../components/IconButton'
 import { CalendarX, ChevronRight, Search, Sparkles, Trash2 } from 'lucide-react'
+import { PageLink } from './pages'
 
 export type GuidanceItem =
   /** Just the rule, for one that has nothing to show. */
@@ -65,7 +66,7 @@ export type GuidanceItem =
    * picture that cannot show the difference teaches the reader to stop looking
    * at the pictures.
    */
-  | { text: string; show: ReactNode }
+  | { text: ReactNode; show?: ReactNode }
 
 export type Guidance = {
   /** What this is for. One or two sentences, in the shape of a decision. */
@@ -161,7 +162,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it for choosing from a fixed set of options. That needs Select.',
+        text: <>Do not use it for choosing from a fixed set of options. That needs <PageLink name="Select" />.</>,
         show: <TextField label="Billing period" placeholder="Monthly or annually" className="w-56" />,
       },
       {
@@ -187,7 +188,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it for mutually exclusive choices. That needs Radio.',
+        text: <>Do not use it for mutually exclusive choices. That needs <PageLink name="Radio" />.</>,
         show: (
           <div className="flex flex-col">
             <Checkbox defaultChecked>Monthly</Checkbox>
@@ -196,7 +197,7 @@ export const guidance: Record<string, Guidance> = {
         ),
       },
       {
-        text: 'Do not use it for a setting that applies the moment it is changed. That needs Switch.',
+        text: <>Do not use it for a setting that applies the moment it is changed. That needs <PageLink name="Switch" />.</>,
         show: <Checkbox defaultChecked>Push notifications</Checkbox>,
       },
     ],
@@ -221,7 +222,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it for two or three options worth comparing at a glance. That needs Radio.',
+        text: <>Do not use it for two or three options worth comparing at a glance. That needs <PageLink name="Radio" />.</>,
         show: (
           <Select label="Billing period" defaultValue="monthly" className="w-56">
             <option value="monthly">Monthly</option>
@@ -230,7 +231,7 @@ export const guidance: Record<string, Guidance> = {
         ),
       },
       {
-        text: 'Do not use it for freeform input. That needs TextField.',
+        text: <>Do not use it for freeform input. That needs <PageLink name="TextField" />.</>,
         show: (
           <Select label="How did you hear about us?" defaultValue="other" className="w-56">
             <option value="other">Other, please specify</option>
@@ -261,7 +262,7 @@ export const guidance: Record<string, Guidance> = {
         show: <Radio name="g-radio-dont">Send me a receipt</Radio>,
       },
       {
-        text: 'Do not use radios for more than about five options. That needs Select.',
+        text: <>Do not use radios for more than about five options. That needs <PageLink name="Select" />.</>,
         // Six of twenty-seven, in two columns because one would not fit the
         // frame. The columns are themselves part of the picture: a list that
         // has to be split to fit is a list that stopped being a radio group.
@@ -277,7 +278,7 @@ export const guidance: Record<string, Guidance> = {
         ),
       },
       {
-        text: 'Do not use them for independent choices. Those need Checkbox.',
+        text: <>Do not use them for independent choices. Those need <PageLink name="Checkbox" />.</>,
         show: (
           <div className="flex flex-col">
             <Radio name="g-radio-dont2">Email me about releases</Radio>
@@ -299,7 +300,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it for a choice that only applies once a form is submitted. That needs Checkbox.',
+        text: <>Do not use it for a choice that only applies once a form is submitted. That needs <PageLink name="Checkbox" />.</>,
         show: <Switch>Agree to the terms</Switch>,
       },
       {
@@ -503,7 +504,7 @@ export const guidance: Record<string, Guidance> = {
         ),
       },
       {
-        text: 'Do not use it for a single call to action. That needs Button.',
+        text: <>Do not use it for a single call to action. That needs <PageLink name="Button" />.</>,
         show: <ListItem as="button" title="Create a booking" className="w-64" />,
       },
       {
@@ -675,7 +676,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use tabs for primary app navigation across unrelated destinations. That belongs in AppBar or a nav shell.',
+        text: <>Do not use tabs for primary app navigation across unrelated destinations. That belongs in <PageLink name="AppBar" /> or a nav shell.</>,
         show: (
           <Tabs label="Application areas" className="w-72">
             <Tab active>Bookings</Tab>
@@ -734,7 +735,7 @@ export const guidance: Record<string, Guidance> = {
         text: 'Do not name the application. The user already knows which one they opened.',
         show: <AppBar title="Mothership" className="w-72" />,
       },
-      'Do not use it for a heading inside a scrolling page. That needs PageHeader.',
+      { text: <>Do not use it for a heading inside a scrolling page. That needs <PageLink name="PageHeader" />.</> },
       {
         text: 'Do not put more than two actions in it.',
         show: (
@@ -822,7 +823,7 @@ export const guidance: Record<string, Guidance> = {
         ),
       },
       {
-        text: 'Do not use it for rows in a page-level list. Those need ListItem.',
+        text: <>Do not use it for rows in a page-level list. Those need <PageLink name="ListItem" />.</>,
         show: (
           <Menu className="w-56">
             <MenuItem>Haircut and finish, 45 minutes</MenuItem>
@@ -852,7 +853,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it as the fixed bar on a mobile screen. That is AppBar. PageHeader scrolls away; AppBar does not.',
+        text: <>Do not use it as the fixed bar on a mobile screen. That is <PageLink name="AppBar" />. PageHeader scrolls away; AppBar does not.</>,
         show: <PageHeader title="Bookings" className="w-72" />,
       },
     ],
@@ -880,7 +881,7 @@ export const guidance: Record<string, Guidance> = {
           </FormSection>
         ),
       },
-      'Do not use it for settings that apply immediately. Those need SettingsRowGroup.',
+      { text: <>Do not use it for settings that apply immediately. Those need <PageLink name="SettingsRowGroup" />.</> },
     ],
   },
 
@@ -909,7 +910,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it for fields that only apply on submit. Those need FormSection.',
+        text: <>Do not use it for fields that only apply on submit. Those need <PageLink name="FormSection" />.</>,
         show: (
           <SettingsRowGroup label="Contact details" className="w-72">
             <ListItem title="Full name" trailing={<TextField className="w-32" />} />
@@ -917,7 +918,7 @@ export const guidance: Record<string, Guidance> = {
         ),
       },
       {
-        text: 'Do not use it for a plain list of records. That needs ListItem on its own.',
+        text: <>Do not use it for a plain list of records. That needs <PageLink name="ListItem" /> on its own.</>,
         show: (
           <SettingsRowGroup label="Bookings" className="w-72">
             <ListItem title="Haircut and finish" subtitle="Tomorrow, 10:00" />
@@ -961,10 +962,10 @@ export const guidance: Record<string, Guidance> = {
         show: <EmptyState title="Error: no results" className="w-72" />,
       },
       {
-        text: 'Do not use it for loading. That needs Spinner.',
+        text: <>Do not use it for loading. That needs <PageLink name="Spinner" />.</>,
         show: <EmptyState title="Loading your bookings" className="w-72" />,
       },
-      'Do not use it for errors. That needs Banner.',
+      { text: <>Do not use it for errors. That needs <PageLink name="Banner" />.</> },
     ],
   },
 
@@ -983,7 +984,7 @@ export const guidance: Record<string, Guidance> = {
     ],
     donts: [
       {
-        text: 'Do not use it for navigation. That needs ListItem.',
+        text: <>Do not use it for navigation. That needs <PageLink name="ListItem" />.</>,
         show: (
           <CardGrid minCardWidth={130} className="w-80">
             <Card variant="outlined" title="Bookings" />

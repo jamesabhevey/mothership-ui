@@ -31,7 +31,8 @@ import {
   Tooltip,
 } from '../components'
 import { ChevronLeft, ChevronRight, EllipsisVertical, Plus, Search, User } from '../components/icons'
-import { Page, prose, storyHref, toStoryId } from '../docs/parts'
+import { pageId } from '../docs/pages'
+import { Page, prose, storyHref } from '../docs/parts'
 
 const meta = {
   title: 'Catalog',
@@ -42,12 +43,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-type Entry = { name: string; title: string; description: string; preview: ReactNode }
+type Entry = { name: string; description: string; preview: ReactNode }
 
 const entries: Entry[] = [
   {
     name: 'AppBar',
-    title: 'Components/Navigation/App Bar',
     description: 'The fixed bar at the top of a screen, carrying the title and up to two actions.',
     preview: (
       <div className="w-full overflow-hidden rounded-md border border-border-subtle">
@@ -62,7 +62,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Avatar',
-    title: 'Components/Content Presentation/Avatar',
     description: 'Represents a person or an organisation. Not for product images.',
     preview: (
       <div className="flex items-center gap-2">
@@ -74,7 +73,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Badge',
-    title: 'Components/Content Presentation/Badge',
     description: 'A small, read-only label showing status, category or count.',
     preview: (
       <div className="flex flex-wrap items-center justify-center gap-2">
@@ -86,7 +84,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Banner',
-    title: 'Components/Content Presentation/Banner',
     description: 'A persistent, page-level message about the state of the system.',
     preview: (
       <Banner intent="info" title="Scheduled maintenance" body="Read only on Sunday, 02:00 to 04:00." />
@@ -94,7 +91,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Button',
-    title: 'Components/Form Elements/Button',
     description: 'Triggers an action. The primary interactive control in the system.',
     preview: (
       <div className="flex flex-wrap items-center justify-center gap-2">
@@ -105,7 +101,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Card',
-    title: 'Components/Content Presentation/Card',
     description: 'Groups related content and actions about a single subject.',
     preview: (
       <Card title="Card title" body="One or two sentences describing what this card contains." />
@@ -113,7 +108,6 @@ const entries: Entry[] = [
   },
   {
     name: 'CardGrid',
-    title: 'Components/Blocks/Card Grid',
     description: 'A wrapping grid of Cards for browsing comparable items.',
     preview: (
       <CardGrid minCardWidth={120} className="gap-3">
@@ -124,7 +118,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Checkbox',
-    title: 'Components/Form Elements/Checkbox',
     description: 'Select any number of options from a set, including none.',
     preview: (
       <div className="flex flex-col">
@@ -135,7 +128,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Divider',
-    title: 'Components/Content Presentation/Divider',
     description: 'A one pixel rule separating content within a surface.',
     preview: (
       <div className="flex w-full flex-col gap-2">
@@ -147,7 +139,6 @@ const entries: Entry[] = [
   },
   {
     name: 'EmptyState',
-    title: 'Components/Blocks/Empty State',
     description: 'Explains why a region has no content and offers a way forward.',
     preview: (
       <EmptyState
@@ -160,7 +151,6 @@ const entries: Entry[] = [
   },
   {
     name: 'FieldHelperText',
-    title: 'Components/Form Elements/Field Text/Field Helper Text',
     description: 'The hint or validation message below a form field.',
     preview: (
       <div className="flex flex-col gap-3">
@@ -171,13 +161,11 @@ const entries: Entry[] = [
   },
   {
     name: 'FieldLabel',
-    title: 'Components/Form Elements/Field Text/Field Label',
     description: 'The label for a form field, with optional supporting copy.',
     preview: <FieldLabel label="Full name" required supporting="As it appears on your passport" />,
   },
   {
     name: 'FormSection',
-    title: 'Components/Blocks/Form Section',
     description: 'A titled group of related form fields with consistent rhythm.',
     preview: (
       <FormSection title="Contact details">
@@ -187,7 +175,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Illustration',
-    title: 'Assets/Illustration',
     description: 'A picture in a box of a fixed shape, holding its space before the image loads.',
     preview: (
       <div className="flex w-full items-start gap-2">
@@ -198,7 +185,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Icon',
-    title: 'Assets/Iconography/Icon',
     description: 'The Lucide glyph set, on a 24px grid with a 2px round stroke.',
     preview: (
       <div className="flex items-center gap-4 text-icon-default">
@@ -211,7 +197,6 @@ const entries: Entry[] = [
   },
   {
     name: 'IconButton',
-    title: 'Components/Form Elements/Icon Button',
     description: 'An action shown as an icon alone, where a label would not fit.',
     preview: (
       <div className="flex items-center gap-2">
@@ -223,7 +208,6 @@ const entries: Entry[] = [
   },
   {
     name: 'ListItem',
-    title: 'Components/Content Presentation/List Item',
     description: 'One row in a list, representing a record to read or open.',
     preview: (
       <div className="w-full overflow-hidden rounded-md border border-border-subtle">
@@ -238,7 +222,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Menu',
-    title: 'Components/Navigation/Menu/Menu',
     description: 'A floating surface holding a short list of selectable rows.',
     preview: (
       <Menu className="w-40">
@@ -249,7 +232,6 @@ const entries: Entry[] = [
   },
   {
     name: 'MenuItem',
-    title: 'Components/Navigation/Menu/Menu Item',
     description: 'One selectable row inside a Menu surface.',
     preview: (
       <Menu className="w-40">
@@ -259,7 +241,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Modal',
-    title: 'Components/Content Presentation/Modal',
     description: 'Interrupts the task to ask for a decision. Should be rare.',
     preview: (
       <div className="w-full rounded-xl bg-surface-raised p-4 shadow-elevation-lg">
@@ -275,7 +256,6 @@ const entries: Entry[] = [
   },
   {
     name: 'NavShell',
-    title: 'Components/Blocks/Nav Shell',
     description: 'The outer frame of a mobile screen: fixed bar, scrolling content.',
     preview: (
       <div className="flex h-[140px] w-[110px] flex-col overflow-hidden rounded-lg border border-border-subtle">
@@ -288,7 +268,6 @@ const entries: Entry[] = [
   },
   {
     name: 'PageHeader',
-    title: 'Components/Blocks/Page Header',
     description: 'The heading region at the top of a scrolling page.',
     preview: (
       <div className="w-full">
@@ -299,7 +278,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Radio',
-    title: 'Components/Form Elements/Radio',
     description: 'Pick exactly one option from a visible set of two to five.',
     preview: (
       <div className="flex flex-col">
@@ -310,7 +288,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Select',
-    title: 'Components/Form Elements/Select',
     description: 'Choose one option from a list that stays collapsed until opened.',
     preview: (
       <Select label="Billing period" defaultValue="monthly">
@@ -321,7 +298,6 @@ const entries: Entry[] = [
   },
   {
     name: 'SettingsRowGroup',
-    title: 'Components/Blocks/Settings Row Group',
     description: 'A bounded group of settings rows, each applying immediately.',
     preview: (
       <SettingsRowGroup label="Notifications">
@@ -334,7 +310,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Spinner',
-    title: 'Components/Content Presentation/Spinner',
     description: 'Indicates a short, indeterminate wait.',
     preview: (
       <div className="flex items-center gap-4">
@@ -346,7 +321,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Switch',
-    title: 'Components/Form Elements/Switch',
     description: 'Turns a single setting on or off, taking effect immediately.',
     preview: (
       <div className="flex flex-col">
@@ -357,7 +331,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Tab',
-    title: 'Components/Navigation/Tabs/Tab',
     description: 'One item in a horizontal tab bar.',
     preview: (
       <Tabs label="Catalog preview" className="w-auto">
@@ -367,7 +340,6 @@ const entries: Entry[] = [
   },
   {
     name: 'Tabs',
-    title: 'Components/Navigation/Tabs/Tabs',
     description: 'A row of tabs switching between sibling views of one object.',
     preview: (
       <Tabs label="Catalog preview">
@@ -379,13 +351,11 @@ const entries: Entry[] = [
   },
   {
     name: 'TextField',
-    title: 'Components/Form Elements/Text Field',
     description: 'Collects a single line of text from the user.',
     preview: <TextField label="Search" placeholder="Search records" leadingIcon={<Search size={16} strokeWidth={2} />} />,
   },
   {
     name: 'Tooltip',
-    title: 'Components/Content Presentation/Tooltip',
     description: 'A short clarifying label shown on hover or focus.',
     preview: (
       <div className="pt-6">
@@ -428,7 +398,7 @@ function Entry({ entry }: { entry: Entry }) {
           content inside an anchor.
         */}
         <a
-          href={storyHref(`${toStoryId(entry.title)}--docs`)}
+          href={storyHref(pageId(entry.name))}
           target="_top"
           className="text-label-lg font-semibold text-text-link after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >

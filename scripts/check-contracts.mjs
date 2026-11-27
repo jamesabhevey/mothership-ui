@@ -187,10 +187,11 @@ const srcFiles = walk('src').filter((f) => ['.tsx', '.ts'].includes(extname(f)))
     const text = readFileSync(f, 'utf8')
     // Links written out in full.
     for (const m of text.matchAll(/storyHref\(\s*'([^']+)'/g)) wanted.add(m[1])
-    // The catalog builds its links from each entry's Storybook title, so the
-    // titles are what has to resolve.
-    if (f.endsWith('Catalog.stories.tsx')) {
-      for (const m of text.matchAll(/title: '([^']*\/[^']*)'/g)) wanted.add(`${toStoryId(m[1])}--docs`)
+    // Both the catalog and the cross-references in the component guidance
+    // build their links from docs/pages.tsx, so every title in that table is
+    // what has to resolve.
+    if (f.endsWith('docs/pages.tsx')) {
+      for (const m of text.matchAll(/'((?:Components|Assets)\/[^']+)'/g)) wanted.add(`${toStoryId(m[1])}--docs`)
     }
   }
 

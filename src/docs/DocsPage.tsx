@@ -103,8 +103,13 @@ function Column({ title, items, tone }: { title: string; items: GuidanceItem[]; 
     <section className="flex min-w-0 flex-1 flex-col gap-3">
       <h2 className="text-label-lg text-text-primary">{title}</h2>
       <ul className="flex flex-col gap-5">
-        {items.map((item) => (
-          <Item key={typeof item === 'string' ? item : item.text} item={item} tone={tone} />
+        {/* Keyed by position. The rule itself used to be the key, which it
+            can no longer be now that some of them carry a link and are
+            therefore nodes rather than strings. These lists are written out
+            by hand and never reordered at runtime, so the position is as
+            stable a key as the text was. */}
+        {items.map((item, i) => (
+          <Item key={i} item={item} tone={tone} />
         ))}
       </ul>
     </section>
