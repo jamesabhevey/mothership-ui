@@ -48,7 +48,13 @@ function Item({ item, tone }: { item: GuidanceItem; tone: 'do' | 'dont' }) {
       {show ? (
         <div
           inert
-          className="flex min-h-20 flex-wrap items-center gap-3 rounded-md border border-border-subtle bg-surface-default p-4"
+          // overflow-hidden because anything that positions itself outside its
+          // trigger, a tooltip most of all, otherwise escapes the box and runs
+          // across the column beside it. Clipping keeps each example inside
+          // its own frame.
+          // Centred, so anything that positions itself around its trigger has
+          // room on both sides rather than running off the left edge.
+          className="flex min-h-28 flex-wrap items-center justify-center gap-3 overflow-hidden rounded-md border border-border-subtle bg-surface-default px-4 py-6"
         >
           {show}
         </div>
