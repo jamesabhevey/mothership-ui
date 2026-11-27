@@ -1,4 +1,6 @@
+import { useState, type KeyboardEvent } from 'react'
 import { Controls, Primary, Stories, Title, Unstyled, useOf } from '@storybook/addon-docs/blocks'
+import { Tab, Tabs } from '../components/Tabs'
 import { guidance } from './guidance'
 import { prose } from './parts'
 
@@ -6,13 +8,18 @@ import { prose } from './parts'
  * The template every component page uses.
  *
  * Storybook's default page is Title, Description, Primary, Controls, Stories.
- * This replaces the Description with the lede plus the guidance block, so the
- * page opens with the question you arrive holding: is this the right component.
+ * This replaces the Description with the lede plus the usage tabs, so the page
+ * opens with the question you arrive holding: is this the right component.
  *
- * The Description block is deliberately not rendered. Guidance is built from
- * the same doc comment, so including both would say everything twice. The
+ * The Description block is deliberately not rendered. The guidance is built
+ * from the same doc comment, so including both would say everything twice. The
  * comment itself is untouched, because it is what shows on hover in an editor,
  * and that is a different reader at a different moment.
+ *
+ * The tabs are the library's own Tabs and Tab. Those are presentational: they
+ * render the tablist and the buttons and nothing else, so the panel wiring and
+ * the keyboard handling below belong to whoever uses them, exactly as their
+ * own documentation says.
  */
 
 /** The component's first paragraph, which is its one-line definition. */
@@ -20,43 +27,80 @@ function lede(description: string): string {
   return description.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim() ?? ''
 }
 
-function List({ title, items, tone }: { title: string; items: string[]; tone: 'do' | 'dont' }) {
-  if (!items.length) return null
+/** `Icon Button` to `icon-button`, for ids that have to be unique on the page. */
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+function Items({ items, tone }: { items: string[]; tone: 'do' | 'dont' }) {
   return (
-    <section className="flex min-w-0 flex-1 flex-col gap-2">
-      {/*
-        h2 under the page's h1, styled small. The level is what a screen
-        reader navigates by; the size is what the eye needs, and a section
-        label this short does not want to be 24px.
-      */}
-      <h2 className="text-label-lg text-text-primary">{title}</h2>
-      <ul className="flex flex-col gap-2">
-        {items.map((item) => (
-          <li key={item} className={`flex gap-2 ${prose} text-text-secondary`}>
-            <span
-              aria-hidden
-              className={
-                // The glyph is decoration. Each list has a heading that says
-                // which it is, so nothing here depends on the tick or the
-                // cross being told apart.
-                tone === 'do'
-                  ? 'select-none text-feedback-success-text'
-                  : 'select-none text-feedback-danger-text'
-              }
-            >
-              {tone === 'do' ? '✓' : '✕'}
-            </span>
-            <span className="min-w-0">{item}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="flex flex-col gap-2">
+      {items.map((item) => (
+        <li key={item} className={`flex gap-2 ${prose} text-text-secondary`}>
+          <span
+            aria-hidden
+            // Decoration. The tab this panel belongs to says which list it is,
+            // so nothing depends on telling a tick from a cross.
+            className={
+              tone === 'do'
+                ? 'select-none text-feedback-success-text'
+                : 'select-none text-feedback-danger-text'
+            }
+          >
+            {tone === 'do' ? '✓' : '✕'}
+          </span>
+          <span className="min-w-0">{item}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 function Guidance({ name, description }: { name: string; description: string }) {
   const entry = guidance[name]
   const opening = entry?.use || lede(description)
+
+  const panels = (
+    [
+      { key: 'do', label: 'Do', items: entry?.dos ?? [], tone: 'do' },
+      { key: 'dont', label: 'Do not', items: entry?.donts ?? [], tone: 'dont' },
+    ] as const
+  ).filter((panel) => panel.items.length > 0)
+
+  const [active, setActive] = useState<string | undefined>(panels[0]?.key)
+  const base = `guidance-${slug(name) || 'component'}`
+  const tabId = (key: string) => `${base}-tab-${key}`
+  const panelId = (key: string) => `${base}-panel-${key}`
+
+  /**
+   * Left and right move between the tabs, Home and End jump to the ends, and
+   * the tab that takes focus is the one that opens.
+   *
+   * Both tabs stay in the DOM, so the next one can be focused straight after
+   * the state change rather than waiting for a render.
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const current = panels.findIndex((panel) => panel.key === active)
+    const next =
+      event.key === 'ArrowRight'
+        ? (current + 1) % panels.length
+        : event.key === 'ArrowLeft'
+          ? (current - 1 + panels.length) % panels.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? panels.length - 1
+              : null
+
+    if (next === null) return
+    event.preventDefault()
+    const key = panels[next]?.key
+    if (!key) return
+    setActive(key)
+    document.getElementById(tabId(key))?.focus()
+  }
 
   return (
     // Unstyled strips Storybook's prose styling from the subtree. It renders
@@ -65,22 +109,48 @@ function Guidance({ name, description }: { name: string; description: string }) 
     //
     // It is not enough on its own. Tailwind v4 emits utilities inside `@layer
     // utilities`, and a layered rule loses to an unlayered one however
-    // specific it is, so Storybook's `.sbdocs-content h2` still wins. The
-    // unlayered counterpart lives in .storybook/preview-head.html, keyed on
-    // the `ms-guidance` class below.
+    // specific it is, so Storybook's own docs rules still win. The unlayered
+    // counterpart lives in .storybook/preview-head.html, keyed on the
+    // `ms-guidance` class below.
     <Unstyled>
       <div className="ms-guidance mb-8 flex flex-col gap-6">
-        {opening ? (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-label-lg text-text-primary">When to use</h2>
-            <p className={`${prose} text-text-primary`}>{opening}</p>
-          </section>
-        ) : null}
+        {opening ? <p className={`${prose} text-text-primary`}>{opening}</p> : null}
 
-        {entry ? (
-          <div className="flex flex-col gap-6 rounded-lg border border-border-subtle p-5 sm:flex-row sm:gap-8">
-            <List title="Do" items={entry.dos} tone="do" />
-            <List title="Do not" items={entry.donts} tone="dont" />
+        {panels.length ? (
+          <div className="flex flex-col gap-4">
+            <Tabs label={`Usage guidance for ${name}`}>
+              {panels.map((panel) => (
+                <Tab
+                  key={panel.key}
+                  id={tabId(panel.key)}
+                  aria-controls={panelId(panel.key)}
+                  active={panel.key === active}
+                  // Roving tabindex: the whole tablist is one stop, and the
+                  // arrow keys move inside it.
+                  tabIndex={panel.key === active ? 0 : -1}
+                  onClick={() => setActive(panel.key)}
+                  onKeyDown={onKeyDown}
+                >
+                  {panel.label}
+                </Tab>
+              ))}
+            </Tabs>
+
+            {panels.map((panel) => (
+              <div
+                key={panel.key}
+                role="tabpanel"
+                id={panelId(panel.key)}
+                aria-labelledby={tabId(panel.key)}
+                hidden={panel.key !== active}
+                // Focusable, because the panel holds text rather than a
+                // control, and a keyboard user needs somewhere to land after
+                // leaving the tab.
+                tabIndex={0}
+              >
+                <Items items={panel.items} tone={panel.tone} />
+              </div>
+            ))}
           </div>
         ) : null}
       </div>

@@ -223,11 +223,18 @@ Storybook renders all of them, which doubles as the visual reference.
 
 ## Component guidance
 
-Every component page opens with when to use it, and a Do / Do not pair. The
-content is in [src/docs/guidance.ts](src/docs/guidance.ts), keyed on the last
-segment of the story title, and rendered by
+Every component page opens with a sentence on when to use it, then Do and Do
+not as tabs. The content is in [src/docs/guidance.ts](src/docs/guidance.ts),
+keyed on the last segment of the story title, and rendered by
 [src/docs/DocsPage.tsx](src/docs/DocsPage.tsx), which replaces Storybook's
 default page template.
+
+The tabs are the library's own Tabs and Tab, so the documentation is built out
+of the thing it documents. Those two components are presentational: they render
+the tablist and the buttons and nothing else, which their own guidance says. So
+the panels, the ids tying each tab to its panel, the roving tabindex and the
+arrow key handling are all in DocsPage, which is what using them correctly
+looks like.
 
 Nothing in it is new. Every line was already stated in the component's own doc
 comment, or, for Button and Icon Button, in the Docs frame on their Figma page.
@@ -244,8 +251,8 @@ by hand.
 
 Two things about the rendering are worth knowing before changing it. Tailwind
 v4 emits utilities inside `@layer utilities`, and a layered rule loses to an
-unlayered one however specific it is, so Storybook's `.sbdocs-content h2` beats
-`text-label-lg` on its own; the unlayered counterpart is in
+unlayered one however specific it is, so Storybook's unlayered prose rules beat
+the utilities on anything inside the block; the unlayered counterpart is in
 `preview-head.html`, keyed on `ms-guidance`. And Storybook's `Unstyled` block
 renders its own wrapper and does not forward `className`, so the block's
 classes go on a div inside it.
