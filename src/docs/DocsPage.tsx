@@ -1,4 +1,5 @@
 import { Controls, Primary, Stories, Title, Unstyled, useOf } from '@storybook/addon-docs/blocks'
+import { useState, type KeyboardEvent } from 'react'
 import { Tab, Tabs } from '../components/Tabs'
 import { guidance, type GuidanceItem } from './guidance'
 import { prose } from './parts'
@@ -7,13 +8,14 @@ import { prose } from './parts'
  * The template every component page uses.
  *
  * Storybook's default page is Title, Description, Primary, Controls, Stories.
- * This replaces the Description with the lede plus the usage tabs, so the page
- * opens with the question you arrive holding: is this the right component.
+ * This splits it across two tabs. Overview is what the component is and what
+ * it does: the opening line, the canvas, the props table and the stories.
+ * Usage is when to reach for it, with the Do and Do not lists.
  *
- * The Description block is deliberately not rendered. The guidance is built
- * from the same doc comment, so including both would say everything twice. The
- * comment itself is untouched, because it is what shows on hover in an editor,
- * and that is a different reader at a different moment.
+ * The Description block is deliberately not rendered. The opening line is cut
+ * from the same doc comment, so including both would say everything twice.
+ * The comment itself is untouched, because it is what shows on hover in an
+ * editor, and that is a different reader at a different moment.
  *
  * The tabs are the library's own Tabs and Tab. Those are presentational: they
  * render the tablist and the buttons and nothing else, so the panel wiring and
@@ -70,7 +72,7 @@ function Item({ item, tone }: { item: GuidanceItem; tone: 'do' | 'dont' }) {
               : 'select-none text-feedback-danger-text'
           }
         >
-          {tone === 'do' ? '\u2713' : '\u2715'}
+          {tone === 'do' ? '✓' : '✕'}
         </span>
         <span className="min-w-0">{text}</span>
       </p>
@@ -92,62 +94,9 @@ function Column({ title, items, tone }: { title: string; items: GuidanceItem[]; 
   )
 }
 
-function Guidance({ name, description }: { name: string; description: string }) {
-  const entry = guidance[name]
-  const opening = entry?.use || lede(description)
-  const hasUsage = Boolean(entry && (entry.dos.length || entry.donts.length))
-
-  const base = `guidance-${slug(name) || 'component'}`
-  const tabId = `${base}-tab-usage`
-  const panelId = `${base}-panel-usage`
-
-  return (
-    // Unstyled strips Storybook's prose styling from the subtree. It renders
-    // its own wrapper and does not forward className, so this block's own
-    // classes go on a div inside it.
-    //
-    // It is not enough on its own. Tailwind v4 emits utilities inside `@layer
-    // utilities`, and a layered rule loses to an unlayered one however
-    // specific it is, so Storybook's own docs rules still win. The unlayered
-    // counterpart lives in .storybook/preview-head.html, keyed on the
-    // `ms-guidance` class below.
-    <Unstyled>
-      <div className="ms-guidance mb-8 flex flex-col gap-6">
-        {opening ? <p className={`${prose} text-text-primary`}>{opening}</p> : null}
-
-        {hasUsage && entry ? (
-          <div className="flex flex-col gap-6">
-            {/*
-              One tab today. It is a section heading that can take siblings
-              later without the page being rebuilt around them, which is also
-              the thing to watch: Tab's own guidance says two to five peer
-              sections, and one is below that. Either a second tab earns its
-              place or this becomes a plain heading.
-            */}
-            <Tabs label={`Documentation for ${name}`}>
-              <Tab id={tabId} aria-controls={panelId} active>
-                Usage
-              </Tab>
-            </Tabs>
-
-            <div
-              role="tabpanel"
-              id={panelId}
-              aria-labelledby={tabId}
-              // Focusable, because the panel holds text rather than a control,
-              // and a keyboard user needs somewhere to land after the tab.
-              tabIndex={0}
-              className="flex flex-col gap-8 sm:flex-row sm:gap-10"
-            >
-              <Column title="Do" items={entry.dos} tone="do" />
-              <Column title="Do not" items={entry.donts} tone="dont" />
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </Unstyled>
-  )
-}
+const PANELS = ['overview', 'usage'] as const
+type Panel = (typeof PANELS)[number]
+const LABELS: Record<Panel, string> = { overview: 'Overview', usage: 'Usage' }
 
 export function DocsPage() {
   // `useOf('meta')` is how a block reads the file it is rendering for. The
@@ -155,6 +104,11 @@ export function DocsPage() {
   const resolved = useOf('meta') as {
     preparedMeta?: {
       title?: string
+      // react-docgen reads the component's doc comment and hangs it here.
+      // `parameters.docs.description.component` is the other place a
+      // description can live, and it holds something only when a story file
+      // sets one by hand, which none of ours do.
+      component?: { __docgenInfo?: { description?: string } }
       parameters?: { docs?: { description?: { component?: string } } }
     }
   }
@@ -162,15 +116,117 @@ export function DocsPage() {
   const title = meta?.title ?? ''
   // `Components/Form Elements/Icon Button` keys as `Icon Button`.
   const name = title.split('/').pop() ?? ''
-  const description = meta?.parameters?.docs?.description?.component ?? ''
+  const opening = lede(
+    meta?.parameters?.docs?.description?.component ?? meta?.component?.__docgenInfo?.description ?? '',
+  )
+
+  const entry = guidance[name]
+  const hasUsage = Boolean(entry && (entry.dos.length || entry.donts.length))
+
+  const [open, setOpen] = useState<Panel>('overview')
+
+  const base = `guidance-${slug(name) || 'component'}`
+  const tabId = (panel: Panel) => `${base}-tab-${panel}`
+  const panelId = (panel: Panel) => `${base}-panel-${panel}`
+
+  /**
+   * The keyboard model for tabs: left and right move the selection, Home and
+   * End jump to the ends, and the selection takes focus with it. The inactive
+   * tab carries tabindex -1, so Tab steps past the row into the panel rather
+   * than through every tab in it.
+   */
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = PANELS.indexOf(open)
+    const to =
+      event.key === 'ArrowRight'
+        ? (at + 1) % PANELS.length
+        : event.key === 'ArrowLeft'
+          ? (at - 1 + PANELS.length) % PANELS.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? PANELS.length - 1
+              : -1
+    if (to < 0) return
+    event.preventDefault()
+    setOpen(PANELS[to])
+    // Found by id rather than held in a ref: the page already has to give
+    // every tab a unique id for aria-controls to point at.
+    document.getElementById(tabId(PANELS[to]))?.focus()
+  }
+
+  // Both panels stay mounted and the closed one is display:none, which takes
+  // it out of the accessibility tree as surely as removing it would.
+  // Unmounting would tear down and rebuild every story canvas on the page
+  // each time someone looked at Usage.
+  const panelProps = (panel: Panel) => ({
+    role: 'tabpanel',
+    id: panelId(panel),
+    'aria-labelledby': tabId(panel),
+    // Focusable, because a panel of prose holds nothing a keyboard can reach,
+    // and a reader needs somewhere to land after the tab row.
+    tabIndex: 0,
+    hidden: open !== panel,
+  })
 
   return (
     <>
       <Title />
-      <Guidance name={name} description={description} />
-      <Primary />
-      <Controls />
-      <Stories />
+
+      {hasUsage && entry ? (
+        // Unstyled strips Storybook's prose styling from the subtree. It
+        // renders its own wrapper and does not forward className, so this
+        // block's own classes go on a div inside it.
+        //
+        // It is not enough on its own. Tailwind v4 emits utilities inside
+        // `@layer utilities`, and a layered rule loses to an unlayered one
+        // however specific it is, so Storybook's own docs rules still win.
+        // The unlayered counterpart lives in .storybook/preview-head.html,
+        // keyed on the `ms-guidance` class below.
+        <Unstyled>
+          <div className="ms-guidance mb-8">
+            <Tabs label={`Documentation for ${name}`} onKeyDown={onKeyDown}>
+              {PANELS.map((panel) => (
+                <Tab
+                  key={panel}
+                  id={tabId(panel)}
+                  aria-controls={panelId(panel)}
+                  active={open === panel}
+                  tabIndex={open === panel ? 0 : -1}
+                  onClick={() => setOpen(panel)}
+                >
+                  {LABELS[panel]}
+                </Tab>
+              ))}
+            </Tabs>
+          </div>
+        </Unstyled>
+      ) : null}
+
+      <div {...(hasUsage ? panelProps('overview') : {})}>
+        {opening ? (
+          <Unstyled>
+            <div className="ms-guidance mb-8">
+              <p className={`${prose} text-text-primary`}>{opening}</p>
+            </div>
+          </Unstyled>
+        ) : null}
+        <Primary />
+        <Controls />
+        <Stories />
+      </div>
+
+      {hasUsage && entry ? (
+        <Unstyled>
+          <div {...panelProps('usage')} className="ms-guidance flex flex-col gap-6">
+            {entry.use ? <p className={`${prose} text-text-primary`}>{entry.use}</p> : null}
+            <div className="flex flex-col gap-8 sm:flex-row sm:gap-10">
+              <Column title="Do" items={entry.dos} tone="do" />
+              <Column title="Do not" items={entry.donts} tone="dont" />
+            </div>
+          </div>
+        </Unstyled>
+      ) : null}
     </>
   )
 }
