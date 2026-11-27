@@ -20,27 +20,76 @@
  * Elements/Icon Button` is `Icon Button`. The `every component has guidance`
  * contract check fails the build when a component page has no entry.
  */
+import type { ReactNode } from 'react'
+import { Badge } from '../components/Badge'
+import { Button } from '../components/Button'
+import { Card } from '../components/Card'
+import { IconButton } from '../components/IconButton'
+import { Trash2 } from 'lucide-react'
+
+export type GuidanceItem =
+  /** Just the rule, for one that has nothing to show. */
+  | string
+  /**
+   * The rule plus a rendering of it.
+   *
+   * On a Do that is the right thing; on a Do not it is the wrong thing, drawn
+   * so the fault is visible rather than captioned. Live components, not
+   * screenshots, so the examples follow the tokens and both colour modes
+   * without anything to keep in step.
+   *
+   * Left off where a rule is not visual. Focus order, an accessible name, a
+   * keyboard model and a semantic choice all look identical on screen, and a
+   * picture that cannot show the difference teaches the reader to stop looking
+   * at the pictures.
+   */
+  | { text: string; show: ReactNode }
+
 export type Guidance = {
   /** What this is for. One or two sentences, in the shape of a decision. */
   use: string
   /** What to do with it. */
-  dos: string[]
+  dos: GuidanceItem[]
   /** What not to do, and what to reach for instead. */
-  donts: string[]
+  donts: GuidanceItem[]
 }
 
 export const guidance: Record<string, Guidance> = {
   Button: {
     use: 'Triggers an action: submitting a form, confirming a decision, starting a flow.',
     dos: [
-      'Keep one Primary per view. Every other action beside it is Secondary or Tertiary.',
+      {
+        text: 'Keep one Primary per view. Every other action beside it is Secondary or Tertiary.',
+        show: (
+          <>
+            <Button variant="primary">Save changes</Button>
+            <Button variant="secondary">Cancel</Button>
+          </>
+        ),
+      },
       'Use Tertiary for low emphasis actions in dense layouts such as table rows and toolbars.',
-      'Reserve Destructive for irreversible actions such as delete.',
-      'Use md or lg on touch. sm is 32px, under the 44px minimum target.',
+      {
+        text: 'Reserve Destructive for irreversible actions such as delete.',
+        show: <Button variant="destructive">Delete account</Button>,
+      },
+      {
+        text: 'Use md or lg on touch. sm is 32px, under the 44px minimum target.',
+        show: <Button size="lg">Continue</Button>,
+      },
     ],
     donts: [
-      'Do not use it to navigate to another screen or an external page. Use a link or ListItem, so the control matches what actually happens.',
-      'Do not use it for an icon-only action. IconButton carries a required label.',
+      {
+        text: 'Do not use it to navigate to another screen or an external page. Use a link or ListItem, so the control matches what actually happens.',
+        show: <Button variant="primary">View all bookings</Button>,
+      },
+      {
+        text: 'Do not use it for an icon-only action. IconButton carries a required label.',
+        show: (
+          <Button variant="secondary" aria-hidden>
+            <Trash2 size={16} strokeWidth={2} />
+          </Button>
+        ),
+      },
       'Do not show leading or trailing icons while loading, so only the spinner shows.',
     ],
   },
@@ -49,7 +98,10 @@ export const guidance: Record<string, Guidance> = {
     use: 'An action with no room for a visible label: a toolbar, a table row, an app bar, the close control on a modal.',
     dos: [
       'Fill in label. It is the only accessible name the control has.',
-      'Use lg on touch, or pad the hit area. sm is 32px and md is 40px, both under 44px.',
+      {
+        text: 'Use lg on touch, or pad the hit area. sm is 32px and md is 40px, both under 44px.',
+        show: <IconButton label="Delete" size="lg" icon={<Trash2 />} />,
+      },
       'Pick a glyph that is unambiguous on its own.',
     ],
     donts: [
@@ -144,12 +196,29 @@ export const guidance: Record<string, Guidance> = {
   Badge: {
     use: 'A small, read-only label showing status, category or count.',
     dos: [
-      'Let the words carry the meaning. Intent colour is decoration.',
-      'Pair danger with wording that says what failed.',
+      {
+        text: 'Let the words carry the meaning. Intent colour is decoration.',
+        show: (
+          <>
+            <Badge intent="success">Active</Badge>
+            <Badge intent="warning">Pending</Badge>
+          </>
+        ),
+      },
+      {
+        text: 'Pair danger with wording that says what failed.',
+        show: <Badge intent="danger">Payment failed</Badge>,
+      },
     ],
     donts: [
-      'Do not make it clickable. If the user can act on it, use Button at sm.',
-      'Do not signal an error with colour alone.',
+      {
+        text: 'Do not make it clickable. If the user can act on it, use Button at sm.',
+        show: <Badge intent="brand">Retry</Badge>,
+      },
+      {
+        text: 'Do not signal an error with colour alone.',
+        show: <Badge intent="danger">Payment</Badge>,
+      },
     ],
   },
 
@@ -168,11 +237,28 @@ export const guidance: Record<string, Guidance> = {
   Card: {
     use: 'Groups content and actions about a single subject into one bounded surface. Good for a collection of comparable items in a grid, or a summary with its own actions.',
     dos: [
-      'Prefer outlined where separation matters. Elevated relies on a shadow alone, which disappears in high contrast mode.',
+      {
+        text: 'Prefer outlined where separation matters. Elevated relies on a shadow alone, which disappears in high contrast mode.',
+        show: (
+          <Card
+            variant="outlined"
+            title="Haircut and finish"
+            body="45 minutes, with Alex."
+            className="w-56"
+          />
+        ),
+      },
       'Give an interactive card exactly one primary destination and one accessible name.',
     ],
     donts: [
-      'Do not nest a card inside another card.',
+      {
+        text: 'Do not nest a card inside another card.',
+        show: (
+          <Card variant="outlined" title="This week" className="w-64">
+            <Card variant="outlined" title="Haircut and finish" />
+          </Card>
+        ),
+      },
       'Do not use it as a general layout container. A card with no title and no action is a section, and needs no border.',
     ],
   },

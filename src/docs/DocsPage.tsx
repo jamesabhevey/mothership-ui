@@ -1,7 +1,6 @@
-import { useState, type KeyboardEvent } from 'react'
 import { Controls, Primary, Stories, Title, Unstyled, useOf } from '@storybook/addon-docs/blocks'
 import { Tab, Tabs } from '../components/Tabs'
-import { guidance } from './guidance'
+import { guidance, type GuidanceItem } from './guidance'
 import { prose } from './parts'
 
 /**
@@ -34,73 +33,67 @@ const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-function Items({ items, tone }: { items: string[]; tone: 'do' | 'dont' }) {
+/**
+ * One rule, with its rendering above it where it has one.
+ *
+ * The example is `inert`: it is an illustration of a rule, not a working
+ * control, and a page carrying a dozen of them would otherwise put a dozen
+ * dead buttons in the tab order and read them all out to a screen reader. The
+ * rule itself is the text, which stays in the accessibility tree.
+ */
+function Item({ item, tone }: { item: GuidanceItem; tone: 'do' | 'dont' }) {
+  const { text, show } = typeof item === 'string' ? { text: item, show: null } : item
   return (
-    <ul className="flex flex-col gap-2">
-      {items.map((item) => (
-        <li key={item} className={`flex gap-2 ${prose} text-text-secondary`}>
-          <span
-            aria-hidden
-            // Decoration. The tab this panel belongs to says which list it is,
-            // so nothing depends on telling a tick from a cross.
-            className={
-              tone === 'do'
-                ? 'select-none text-feedback-success-text'
-                : 'select-none text-feedback-danger-text'
-            }
-          >
-            {tone === 'do' ? '✓' : '✕'}
-          </span>
-          <span className="min-w-0">{item}</span>
-        </li>
-      ))}
-    </ul>
+    <li className="flex flex-col gap-2">
+      {show ? (
+        <div
+          inert
+          className="flex min-h-20 flex-wrap items-center gap-3 rounded-md border border-border-subtle bg-surface-default p-4"
+        >
+          {show}
+        </div>
+      ) : null}
+      <p className={`flex gap-2 ${prose} text-text-secondary`}>
+        <span
+          aria-hidden
+          // Decoration. The column heading says which list this is, so
+          // nothing depends on telling a tick from a cross.
+          className={
+            tone === 'do'
+              ? 'select-none text-feedback-success-text'
+              : 'select-none text-feedback-danger-text'
+          }
+        >
+          {tone === 'do' ? '\u2713' : '\u2715'}
+        </span>
+        <span className="min-w-0">{text}</span>
+      </p>
+    </li>
+  )
+}
+
+function Column({ title, items, tone }: { title: string; items: GuidanceItem[]; tone: 'do' | 'dont' }) {
+  if (!items.length) return null
+  return (
+    <section className="flex min-w-0 flex-1 flex-col gap-3">
+      <h2 className="text-label-lg text-text-primary">{title}</h2>
+      <ul className="flex flex-col gap-5">
+        {items.map((item) => (
+          <Item key={typeof item === 'string' ? item : item.text} item={item} tone={tone} />
+        ))}
+      </ul>
+    </section>
   )
 }
 
 function Guidance({ name, description }: { name: string; description: string }) {
   const entry = guidance[name]
   const opening = entry?.use || lede(description)
+  const hasUsage = Boolean(entry && (entry.dos.length || entry.donts.length))
 
-  const panels = (
-    [
-      { key: 'do', label: 'Do', items: entry?.dos ?? [], tone: 'do' },
-      { key: 'dont', label: 'Do not', items: entry?.donts ?? [], tone: 'dont' },
-    ] as const
-  ).filter((panel) => panel.items.length > 0)
-
-  const [active, setActive] = useState<string | undefined>(panels[0]?.key)
   const base = `guidance-${slug(name) || 'component'}`
-  const tabId = (key: string) => `${base}-tab-${key}`
-  const panelId = (key: string) => `${base}-panel-${key}`
-
-  /**
-   * Left and right move between the tabs, Home and End jump to the ends, and
-   * the tab that takes focus is the one that opens.
-   *
-   * Both tabs stay in the DOM, so the next one can be focused straight after
-   * the state change rather than waiting for a render.
-   */
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const current = panels.findIndex((panel) => panel.key === active)
-    const next =
-      event.key === 'ArrowRight'
-        ? (current + 1) % panels.length
-        : event.key === 'ArrowLeft'
-          ? (current - 1 + panels.length) % panels.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? panels.length - 1
-              : null
-
-    if (next === null) return
-    event.preventDefault()
-    const key = panels[next]?.key
-    if (!key) return
-    setActive(key)
-    document.getElementById(tabId(key))?.focus()
-  }
+  const tabId = `${base}-tab-usage`
+  const panelId = `${base}-panel-usage`
 
   return (
     // Unstyled strips Storybook's prose styling from the subtree. It renders
@@ -116,41 +109,33 @@ function Guidance({ name, description }: { name: string; description: string }) 
       <div className="ms-guidance mb-8 flex flex-col gap-6">
         {opening ? <p className={`${prose} text-text-primary`}>{opening}</p> : null}
 
-        {panels.length ? (
-          <div className="flex flex-col gap-4">
-            <Tabs label={`Usage guidance for ${name}`}>
-              {panels.map((panel) => (
-                <Tab
-                  key={panel.key}
-                  id={tabId(panel.key)}
-                  aria-controls={panelId(panel.key)}
-                  active={panel.key === active}
-                  // Roving tabindex: the whole tablist is one stop, and the
-                  // arrow keys move inside it.
-                  tabIndex={panel.key === active ? 0 : -1}
-                  onClick={() => setActive(panel.key)}
-                  onKeyDown={onKeyDown}
-                >
-                  {panel.label}
-                </Tab>
-              ))}
+        {hasUsage && entry ? (
+          <div className="flex flex-col gap-6">
+            {/*
+              One tab today. It is a section heading that can take siblings
+              later without the page being rebuilt around them, which is also
+              the thing to watch: Tab's own guidance says two to five peer
+              sections, and one is below that. Either a second tab earns its
+              place or this becomes a plain heading.
+            */}
+            <Tabs label={`Documentation for ${name}`}>
+              <Tab id={tabId} aria-controls={panelId} active>
+                Usage
+              </Tab>
             </Tabs>
 
-            {panels.map((panel) => (
-              <div
-                key={panel.key}
-                role="tabpanel"
-                id={panelId(panel.key)}
-                aria-labelledby={tabId(panel.key)}
-                hidden={panel.key !== active}
-                // Focusable, because the panel holds text rather than a
-                // control, and a keyboard user needs somewhere to land after
-                // leaving the tab.
-                tabIndex={0}
-              >
-                <Items items={panel.items} tone={panel.tone} />
-              </div>
-            ))}
+            <div
+              role="tabpanel"
+              id={panelId}
+              aria-labelledby={tabId}
+              // Focusable, because the panel holds text rather than a control,
+              // and a keyboard user needs somewhere to land after the tab.
+              tabIndex={0}
+              className="flex flex-col gap-8 sm:flex-row sm:gap-10"
+            >
+              <Column title="Do" items={entry.dos} tone="do" />
+              <Column title="Do not" items={entry.donts} tone="dont" />
+            </div>
           </div>
         ) : null}
       </div>

@@ -384,7 +384,7 @@ const srcFiles = walk('src').filter((f) => ['.tsx', '.ts'].includes(extname(f)))
     if (title) documented.push({ file: f, name: title.split('/').pop() })
   }
 
-  const guidance = readFileSync('src/docs/guidance.ts', 'utf8')
+  const guidance = readFileSync('src/docs/guidance.tsx', 'utf8')
   // Keys are either bare identifiers or quoted when they contain a space.
   const keys = new Set(
     [...guidance.matchAll(/^  (?:'([^']+)'|([A-Za-z]+)):\s*\{$/gm)].map((m) => m[1] ?? m[2]),
@@ -397,7 +397,7 @@ const srcFiles = walk('src').filter((f) => ['.tsx', '.ts'].includes(extname(f)))
   if (missing.length) {
     problems.push(
       `no guidance for: ${missing.map((m) => m.name).join(', ')}. Add an entry to ` +
-        'src/docs/guidance.ts keyed on the last segment of the story title.',
+        'src/docs/guidance.tsx keyed on the last segment of the story title.',
     )
   }
   if (unused.length) {
