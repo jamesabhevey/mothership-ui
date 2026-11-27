@@ -53,10 +53,20 @@ const FRAME_MIN = 112
  * dead buttons in the tab order and read them all out to a screen reader. The
  * rule itself is the text, which stays in the accessibility tree.
  */
-function Item({ item, tone }: { item: GuidanceItem; tone: 'do' | 'dont' }) {
+function Item({ item, tone, reserve }: { item: GuidanceItem; tone: 'do' | 'dont'; reserve: boolean }) {
   const { text, show } = typeof item === 'string' ? { text: item, show: null } : item
   return (
     <li className="flex flex-col gap-2">
+      {/* Nothing to show, but the rule opposite this one has something, so
+          the space it would take is held open. Without it that rule's text
+          sits at the top of the row and the one beside it halfway down, and
+          the two columns stop reading as rows. Fifteen rules across the
+          library land here.
+
+          Only once the columns are side by side. Stacked, there is nothing
+          opposite to line up with and the space would be a gap for its own
+          sake. */}
+      {!show && reserve ? <div className="hidden sm:block sm:h-[var(--ms-example-height,7rem)]" /> : null}
       {show ? (
         <div
           inert
@@ -97,19 +107,59 @@ function Item({ item, tone }: { item: GuidanceItem; tone: 'do' | 'dont' }) {
   )
 }
 
-function Column({ title, items, tone }: { title: string; items: GuidanceItem[]; tone: 'do' | 'dont' }) {
+/** Whether a rule has a rendering, which is what decides where it sorts. */
+const drawn = (item: GuidanceItem) => (typeof item !== 'string' && item.show ? 1 : 0)
+
+/**
+ * Illustrated rules first, in the order they were written.
+ *
+ * Only to pair them up. The two lists sit in shared rows, so a rule with a
+ * picture lands beside whatever is at the same position in the other column;
+ * without this the first illustrated Do routinely sat level with a text-only
+ * Do not and nothing lined up. Array.sort is stable, so within the drawn and
+ * the undrawn the authored order holds.
+ *
+ * These are peer rules rather than a sequence, so moving one above another
+ * changes nothing about what it says.
+ */
+const paired = (items: GuidanceItem[]) => [...items].sort((a, b) => drawn(b) - drawn(a))
+
+/**
+ * One column, laid out on the rows its container defines rather than its own.
+ *
+ * `grid-rows-subgrid` is what makes the Do and the Do not line up: both lists
+ * take their rows from the grid above them, so rule three in one column
+ * starts level with rule three in the other, and a row is as tall as the
+ * taller of the two. Two independent lists cannot do that, however carefully
+ * each is spaced, because neither knows what the other holds.
+ *
+ * Below the breakpoint there is one column and the lists are stacked, so
+ * there is nothing to line up and all of it is switched off.
+ */
+function Column({
+  title,
+  items,
+  tone,
+  reserve,
+}: {
+  title: string
+  items: GuidanceItem[]
+  tone: 'do' | 'dont'
+  /** Per row: whether anything in it has a rendering. */
+  reserve: boolean[]
+}) {
   if (!items.length) return null
   return (
-    <section className="flex min-w-0 flex-1 flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-3 sm:grid sm:grid-rows-subgrid sm:gap-0 sm:[grid-row:1/-1]">
       <h2 className="text-label-lg text-text-primary">{title}</h2>
-      <ul className="flex flex-col gap-5">
+      <ul className="flex flex-col gap-5 sm:grid sm:grid-rows-subgrid sm:gap-0 sm:[grid-row:2/-1]">
         {/* Keyed by position. The rule itself used to be the key, which it
             can no longer be now that some of them carry a link and are
             therefore nodes rather than strings. These lists are written out
-            by hand and never reordered at runtime, so the position is as
-            stable a key as the text was. */}
+            by hand and the order they render in is settled before this runs,
+            so the position is as stable a key as the text was. */}
         {items.map((item, i) => (
-          <Item key={i} item={item} tone={tone} />
+          <Item key={i} item={item} tone={tone} reserve={reserve[i] ?? false} />
         ))}
       </ul>
     </section>
@@ -156,14 +206,33 @@ function Usage({ entry, open }: { entry: Guidance; open: boolean }) {
     return () => observer.disconnect()
   }, [open])
 
+  const dos = paired(entry.dos)
+  const donts = paired(entry.donts)
+  // A row per rule, plus the row the two headings sit in. The columns are
+  // subgrids of these, which is why the number has to be known here: a
+  // subgrid can only use rows its container has already declared.
+  const rows = Math.max(dos.length, donts.length)
+  // A row holds the space for a rendering when either of its two rules has
+  // one, and only when both columns reach that far: a row with nothing
+  // opposite it has nothing to line up with.
+  const reserve = Array.from(
+    { length: rows },
+    (_, i) => dos[i] !== undefined && donts[i] !== undefined && Boolean(drawn(dos[i]) || drawn(donts[i])),
+  )
+
   return (
     <div
       ref={panel}
-      className="flex flex-col gap-8 sm:flex-row sm:gap-10"
-      style={height ? ({ '--ms-example-height': `${height}px` } as CSSProperties) : undefined}
+      className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-5 sm:[grid-template-rows:var(--ms-rows)]"
+      style={
+        {
+          '--ms-rows': `auto repeat(${rows}, auto)`,
+          ...(height ? { '--ms-example-height': `${height}px` } : {}),
+        } as CSSProperties
+      }
     >
-      <Column title="Do" items={entry.dos} tone="do" />
-      <Column title="Do not" items={entry.donts} tone="dont" />
+      <Column title="Do" items={dos} tone="do" reserve={reserve} />
+      <Column title="Do not" items={donts} tone="dont" reserve={reserve} />
     </div>
   )
 }
