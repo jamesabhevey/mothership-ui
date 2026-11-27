@@ -221,6 +221,35 @@ and takes its name from the Figma page of the same name.
 
 Storybook renders all of them, which doubles as the visual reference.
 
+## Component guidance
+
+Every component page opens with when to use it, and a Do / Do not pair. The
+content is in [src/docs/guidance.ts](src/docs/guidance.ts), keyed on the last
+segment of the story title, and rendered by
+[src/docs/DocsPage.tsx](src/docs/DocsPage.tsx), which replaces Storybook's
+default page template.
+
+Nothing in it is new. Every line was already stated in the component's own doc
+comment, or, for Button and Icon Button, in the Docs frame on their Figma page.
+This restructures that into something scannable rather than inventing design
+positions the system has not taken. Where a component's guidance is thin, its
+section is thin, and that is the useful part: it marks where the thinking has
+not been written down. Icon is the clearest example, with one line.
+
+The doc comments are left alone. They are what shows on hover in an editor,
+which is a different reader at a different moment, so the page deliberately
+does not render Storybook's Description block on top of the guidance built
+from it. The two say the same things in different shapes and are kept in step
+by hand.
+
+Two things about the rendering are worth knowing before changing it. Tailwind
+v4 emits utilities inside `@layer utilities`, and a layered rule loses to an
+unlayered one however specific it is, so Storybook's `.sbdocs-content h2` beats
+`text-label-lg` on its own; the unlayered counterpart is in
+`preview-head.html`, keyed on `ms-guidance`. And Storybook's `Unstyled` block
+renders its own wrapper and does not forward `className`, so the block's
+classes go on a div inside it.
+
 ## Tokens
 
 The token layer lives in `tokens/tokens.json` and is generated into
@@ -557,6 +586,7 @@ happen without anyone noticing:
 | Internal links resolve | a link to a story whose title has been renamed, which renders as a blank page rather than an error |
 | Welcome page counts are current | the component, token and variant counts stated as fact on the Welcome page drifting as the library grows |
 | CSS overrides still target real Storybook markup | a Storybook upgrade renaming an internal that `manager-head.html` or `preview-head.html` hangs a rule off, so the rule silently stops applying |
+| Every component page has guidance | a component added without a when-to-use and Do / Do not entry, which still builds and renders, just with nothing at the top of its page |
 | Accessibility failures still fail the build | the a11y suite being downgraded to warnings, losing its stylesheet, or losing axe's hook, each of which leaves it reporting a clean run having checked nothing |
 
 The last one is the important one. The sidebar and docs chrome are restyled by

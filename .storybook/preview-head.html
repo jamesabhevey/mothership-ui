@@ -339,4 +339,41 @@
   .sbdocs-wrapper .sbdocs-content :is(h1, h2, h3, h4, h5, h6) {
     font-weight: 600;
   }
+
+  /*
+    The guidance block at the top of each component page.
+
+    Tailwind v4 emits its utilities inside `@layer utilities`, and anything in
+    a cascade layer loses to an unlayered rule no matter how specific it is.
+    Storybook's docs CSS is unlayered, so `.sbdocs-content h2` beats
+    `text-label-md` and the section labels come out at 24px with a rule under
+    them. Nothing inside the block can win that on its own.
+
+    These rules are unlayered too, so they compete on equal terms, and they
+    only opt the block's own elements out of Storybook's prose styling. Values
+    come from the tokens rather than being restated.
+  */
+  .sbdocs-content .ms-guidance :is(h2, h3) {
+    font-size: var(--text-label-lg);
+    line-height: var(--text-label-lg--line-height);
+    font-weight: var(--text-label-lg--font-weight);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--color-text-primary);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .sbdocs-content .ms-guidance :is(p, li) {
+    font-size: var(--text-body-sm);
+    line-height: 24px;
+    margin: 0;
+  }
+
+  .sbdocs-content .ms-guidance ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 </style>

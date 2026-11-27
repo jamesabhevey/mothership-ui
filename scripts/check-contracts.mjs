@@ -365,6 +365,56 @@ const srcFiles = walk('src').filter((f) => ['.tsx', '.ts'].includes(extname(f)))
 }
 
 // ---------------------------------------------------------------------------
+// 11. Every component page has guidance on it.
+//
+// The when-to-use and do/do-not block is the first thing on a component page
+// and the reason somebody opens it. A new component added without an entry
+// still gets a page, still renders, and simply has nothing at the top, which
+// nobody notices until they go looking for the advice and find none.
+// ---------------------------------------------------------------------------
+{
+  const storyFiles = srcFiles.filter((f) => f.endsWith('.stories.tsx'))
+  const documented = []
+  for (const f of storyFiles) {
+    const source = readFileSync(f, 'utf8')
+    // Only the pages Storybook generates docs for. A reference gallery turns
+    // autodocs off and has no API to advise on.
+    if (/tags:\s*\['!autodocs'\]/.test(source)) continue
+    const title = source.match(/title:\s*'((?:Components|Assets)\/[^']+)'/)?.[1]
+    if (title) documented.push({ file: f, name: title.split('/').pop() })
+  }
+
+  const guidance = readFileSync('src/docs/guidance.ts', 'utf8')
+  // Keys are either bare identifiers or quoted when they contain a space.
+  const keys = new Set(
+    [...guidance.matchAll(/^  (?:'([^']+)'|([A-Za-z]+)):\s*\{$/gm)].map((m) => m[1] ?? m[2]),
+  )
+
+  const missing = documented.filter((d) => !keys.has(d.name))
+  const unused = [...keys].filter((k) => !documented.some((d) => d.name === k))
+
+  const problems = []
+  if (missing.length) {
+    problems.push(
+      `no guidance for: ${missing.map((m) => m.name).join(', ')}. Add an entry to ` +
+        'src/docs/guidance.ts keyed on the last segment of the story title.',
+    )
+  }
+  if (unused.length) {
+    problems.push(
+      `guidance with no page: ${unused.join(', ')}. Either the component was removed or the ` +
+        'key no longer matches its story title.',
+    )
+  }
+
+  if (problems.length) {
+    fail('every component page has guidance', problems.join('\n         '))
+  } else {
+    pass('every component page has guidance', `${documented.length} pages`)
+  }
+}
+
+// ---------------------------------------------------------------------------
 console.log('\nContract checks\n')
 for (const n of notes) console.log(n)
 if (failures.length) {

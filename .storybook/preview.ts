@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import type { Preview } from '@storybook/react-vite'
+import { DocsPage } from '../src/docs/DocsPage'
 import { mothershipTheme } from './theme'
 import { applyTheme, themeOf } from './apply-theme'
 
@@ -79,6 +80,10 @@ const preview: Preview = {
     // handed to them separately from the manager chrome.
     docs: {
       theme: mothershipTheme,
+      // Every component page uses the same template: the lede, then when to
+      // use it and what to do and not do with it, then the preview, the
+      // controls and the variants.
+      page: DocsPage,
     },
 
     // axe, over every story, in the a11y panel and in `npm test`.
@@ -154,6 +159,9 @@ const preview: Preview = {
             'Blocks',
             ['Page Header', 'Form Section', 'Settings Row Group', 'Empty State', 'Card Grid', 'Nav Shell'],
           ],
+          // Components composed into whole screens. They live in stories only,
+          // not in the package.
+          'Patterns',
         ],
       },
     },
