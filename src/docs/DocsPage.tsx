@@ -136,6 +136,13 @@ const paired = (items: GuidanceItem[]) => [...items].sort((a, b) => drawn(b) - d
  * Below the breakpoint there is one column and the lists are stacked, so
  * there is nothing to line up and all of it is switched off.
  */
+/*
+ * 16px between the heading and the first rule, and between one rule and the
+ * next. A subgrid sets its own gutters rather than taking the container's, so
+ * the figure is repeated on all three: zero here meant the rows sat flush
+ * against each other and what looked like spacing was only the rules' own
+ * line height.
+ */
 function Column({
   title,
   items,
@@ -150,9 +157,9 @@ function Column({
 }) {
   if (!items.length) return null
   return (
-    <section className="flex min-w-0 flex-col gap-3 sm:grid sm:grid-rows-subgrid sm:gap-0 sm:[grid-row:1/-1]">
+    <section className="flex min-w-0 flex-col gap-4 sm:grid sm:grid-rows-subgrid sm:gap-y-4 sm:[grid-row:1/-1]">
       <h2 className="text-label-lg text-text-primary">{title}</h2>
-      <ul className="flex flex-col gap-5 sm:grid sm:grid-rows-subgrid sm:gap-0 sm:[grid-row:2/-1]">
+      <ul className="flex flex-col gap-4 sm:grid sm:grid-rows-subgrid sm:gap-y-4 sm:[grid-row:2/-1]">
         {/* Keyed by position. The rule itself used to be the key, which it
             can no longer be now that some of them carry a link and are
             therefore nodes rather than strings. These lists are written out
@@ -223,7 +230,7 @@ function Usage({ entry, open }: { entry: Guidance; open: boolean }) {
   return (
     <div
       ref={panel}
-      className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-5 sm:[grid-template-rows:var(--ms-rows)]"
+      className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-4 sm:[grid-template-rows:var(--ms-rows)]"
       style={
         {
           '--ms-rows': `auto repeat(${rows}, auto)`,
