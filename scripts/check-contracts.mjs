@@ -187,10 +187,11 @@ const srcFiles = walk('src').filter((f) => ['.tsx', '.ts'].includes(extname(f)))
     const text = readFileSync(f, 'utf8')
     // Links written out in full.
     for (const m of text.matchAll(/storyHref\(\s*'([^']+)'/g)) wanted.add(m[1])
-    // The catalog builds its links from each entry's Storybook title, so the
-    // titles are what has to resolve.
-    if (f.endsWith('Catalog.stories.tsx')) {
-      for (const m of text.matchAll(/title: '([^']*\/[^']*)'/g)) wanted.add(`${toStoryId(m[1])}--docs`)
+    // Both the catalog and the cross-references in the component guidance
+    // build their links from docs/pages.tsx, so every title in that table is
+    // what has to resolve.
+    if (f.endsWith('docs/pages.tsx')) {
+      for (const m of text.matchAll(/'((?:Components|Assets)\/[^']+)'/g)) wanted.add(`${toStoryId(m[1])}--docs`)
     }
   }
 
@@ -361,6 +362,56 @@ const srcFiles = walk('src').filter((f) => ['.tsx', '.ts'].includes(extname(f)))
     fail('accessibility failures still fail the build', problems.join('\n         '))
   } else {
     pass('accessibility failures still fail the build', "test: 'error', both modes, styles applied")
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 11. Every component page has guidance on it.
+//
+// The when-to-use and do/do-not block is the first thing on a component page
+// and the reason somebody opens it. A new component added without an entry
+// still gets a page, still renders, and simply has nothing at the top, which
+// nobody notices until they go looking for the advice and find none.
+// ---------------------------------------------------------------------------
+{
+  const storyFiles = srcFiles.filter((f) => f.endsWith('.stories.tsx'))
+  const documented = []
+  for (const f of storyFiles) {
+    const source = readFileSync(f, 'utf8')
+    // Only the pages Storybook generates docs for. A reference gallery turns
+    // autodocs off and has no API to advise on.
+    if (/tags:\s*\['!autodocs'\]/.test(source)) continue
+    const title = source.match(/title:\s*'((?:Components|Assets)\/[^']+)'/)?.[1]
+    if (title) documented.push({ file: f, name: title.split('/').pop() })
+  }
+
+  const guidance = readFileSync('src/docs/guidance.tsx', 'utf8')
+  // Keys are either bare identifiers or quoted when they contain a space.
+  const keys = new Set(
+    [...guidance.matchAll(/^  (?:'([^']+)'|([A-Za-z]+)):\s*\{$/gm)].map((m) => m[1] ?? m[2]),
+  )
+
+  const missing = documented.filter((d) => !keys.has(d.name))
+  const unused = [...keys].filter((k) => !documented.some((d) => d.name === k))
+
+  const problems = []
+  if (missing.length) {
+    problems.push(
+      `no guidance for: ${missing.map((m) => m.name).join(', ')}. Add an entry to ` +
+        'src/docs/guidance.tsx keyed on the last segment of the story title.',
+    )
+  }
+  if (unused.length) {
+    problems.push(
+      `guidance with no page: ${unused.join(', ')}. Either the component was removed or the ` +
+        'key no longer matches its story title.',
+    )
+  }
+
+  if (problems.length) {
+    fail('every component page has guidance', problems.join('\n         '))
+  } else {
+    pass('every component page has guidance', `${documented.length} pages`)
   }
 }
 

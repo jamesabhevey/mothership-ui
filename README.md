@@ -221,6 +221,53 @@ and takes its name from the Figma page of the same name.
 
 Storybook renders all of them, which doubles as the visual reference.
 
+## Component guidance
+
+Every component page opens with a sentence on when to use it, then a **Usage**
+tab holding Do and Do not side by side. The content is in
+[src/docs/guidance.tsx](src/docs/guidance.tsx), keyed on the last segment of
+the story title, and rendered by [src/docs/DocsPage.tsx](src/docs/DocsPage.tsx),
+which replaces Storybook's default page template.
+
+A rule can carry a rendering of itself: on a Do the right thing, on a Do not
+the wrong thing, drawn so the fault is visible rather than captioned. They are
+live components rather than screenshots, so they follow the tokens and both
+colour modes with nothing to keep in step, and each one is `inert`, because an
+illustration of a rule is not a working control and a page of them would
+otherwise fill the tab order with dead buttons.
+
+Not every rule has one. Focus order, an accessible name, a keyboard model and
+a semantic choice all look identical on screen, and a picture that cannot show
+the difference teaches the reader to stop looking at the pictures.
+
+The tabs are the library's own Tabs and Tab, so the documentation is built out
+of the thing it documents. Those are presentational: they render the tablist
+and the buttons and nothing else, which their own guidance says. The panel and
+the ids tying it to its tab are in DocsPage. Worth watching: Tab's guidance
+says two to five peer sections, and there is currently one, so either a second
+tab earns its place or this goes back to being a plain heading.
+
+Nothing in it is new. Every line was already stated in the component's own doc
+comment, or, for Button and Icon Button, in the Docs frame on their Figma page.
+This restructures that into something scannable rather than inventing design
+positions the system has not taken. Where a component's guidance is thin, its
+section is thin, and that is the useful part: it marks where the thinking has
+not been written down. Icon is the clearest example, with one line.
+
+The doc comments are left alone. They are what shows on hover in an editor,
+which is a different reader at a different moment, so the page deliberately
+does not render Storybook's Description block on top of the guidance built
+from it. The two say the same things in different shapes and are kept in step
+by hand.
+
+Two things about the rendering are worth knowing before changing it. Tailwind
+v4 emits utilities inside `@layer utilities`, and a layered rule loses to an
+unlayered one however specific it is, so Storybook's unlayered prose rules beat
+the utilities on anything inside the block; the unlayered counterpart is in
+`preview-head.html`, keyed on `ms-guidance`. And Storybook's `Unstyled` block
+renders its own wrapper and does not forward `className`, so the block's
+classes go on a div inside it.
+
 ## Tokens
 
 The token layer lives in `tokens/tokens.json` and is generated into
@@ -557,6 +604,7 @@ happen without anyone noticing:
 | Internal links resolve | a link to a story whose title has been renamed, which renders as a blank page rather than an error |
 | Welcome page counts are current | the component, token and variant counts stated as fact on the Welcome page drifting as the library grows |
 | CSS overrides still target real Storybook markup | a Storybook upgrade renaming an internal that `manager-head.html` or `preview-head.html` hangs a rule off, so the rule silently stops applying |
+| Every component page has guidance | a component added without a when-to-use and Do / Do not entry, which still builds and renders, just with nothing at the top of its page |
 | Accessibility failures still fail the build | the a11y suite being downgraded to warnings, losing its stylesheet, or losing axe's hook, each of which leaves it reporting a clean run having checked nothing |
 
 The last one is the important one. The sidebar and docs chrome are restyled by
