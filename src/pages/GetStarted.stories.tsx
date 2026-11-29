@@ -18,13 +18,9 @@ export const GetStarted: Story = {
       intro={
         <>
           Mothership UI is the React implementation of the Mothership UI Figma library: 29
-          components, an icon set, and the token layer they are all built from.
-          <br />
-          <br />
-          Every colour, spacing step, corner radius, shadow and type step was read out of the Figma
-          variable collections rather than eyeballed, and the component APIs follow the property
-          names on the Figma component sets. If a designer says "Button, Secondary, Large", that is
-          what the code is called.
+          components, an icon set, and the token layer they are all built from. Every value was
+          read out of the Figma variable collections rather than eyeballed, and the APIs follow
+          the Figma property names, so "Button, Secondary, Large" is what the code calls it too.
         </>
       }
     >
