@@ -195,10 +195,9 @@ import components render unstyled. Storybook reuses the project's
 runs in the Storybook pipeline too. There is no second Tailwind config to keep
 in sync.
 
-Story coverage mirrors the showcase page: one story per variant shown there.
-Where the showcase only exercises a single variant (AppBar, PageHeader,
-NavShell, CardGrid, EmptyState, FormSection, SettingsRowGroup, Menu, Modal),
-the story file has one story. `npm run build-storybook` outputs a static site to
+Most components have one story per variant. AppBar, PageHeader, NavShell,
+CardGrid, EmptyState, FormSection, SettingsRowGroup, Menu and Modal have a
+single story each. `npm run build-storybook` outputs a static site to
 `storybook-static/`.
 
 ## What's here
